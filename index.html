@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gráficas API CoinGecko</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 20px;
+    }
+    #price {
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    canvas {
+      max-width: 600px;
+      margin: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>Precio de Bitcoin (USD)</h1>
+  <div id="price">Cargando...</div>
+  <canvas id="chart"></canvas>
+
+  <script>
+    const priceDiv = document.getElementById("price");
+    const ctx = document.getElementById("chart").getContext("2d");
+
+    let chart;
+
+    async function fetchPrice() {
+      try {
+        const res = await fetch("http://localhost:3000/api/bitcoin");
+        const data = await res.json();
+        console.log("Datos recibidos del backend:", data);
+
+        if (!data.bitcoin) {
+          priceDiv.textContent = "Error al obtener datos";
+          return;
+        }
+
+        const price = data.bitcoin.usd;
+
+        // Mostrar precio actual
+        priceDiv.textContent = `$${price}`;
+
+        // Actualizar gráfica
+        const now = new Date().toLocaleTimeString();
+
+        if (!chart) {
+          chart = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels: [now],
+              datasets: [{
+                label: "Precio BTC/USD",
+                data: [price],
+                borderColor: "blue",
+                backgroundColor: "rgba(0,0,255,0.1)",
+                fill: true
+              }]
+            },
+            options: {
+              responsive: true,
+              scales: {
+                y: {
+                  beginAtZero: false
+                }
+              }
+            }
+          });
+        } else {
+          chart.data.labels.push(now);
+          chart.data.datasets[0].data.push(price);
+          chart.update();
+        }
+      } catch (err) {
+        console.error("Error:", err);
+        priceDiv.textContent = "Error al conectar con el servidor";
+      }
+    }
+
+    // Llamar cada 5 segundos
+    fetchPrice();
+    setInterval(fetchPrice, 5000);
+  </script>
+</body>
+</html>
